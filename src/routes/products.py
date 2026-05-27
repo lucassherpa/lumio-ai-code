@@ -1,0 +1,19 @@
+"""HTTP layer only: parse request, call a service, shape the response."""
+from flask import Blueprint, jsonify, request
+
+from src.services.product_service import get_product, list_products
+
+bp = Blueprint("products", __name__)
+
+
+@bp.route("/products")
+def products():
+    return jsonify(list_products())
+
+
+@bp.route("/product")
+def product():
+    result = get_product(request.args.get("id"))
+    if result is None:
+        return jsonify({"error": "not found"}), 404
+    return jsonify(result)

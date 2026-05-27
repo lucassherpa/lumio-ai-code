@@ -1,0 +1,23 @@
+name: arch-check
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  layering:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No database logic in src/routes
+        run: |
+          if grep -rniE "sqlite3|conn\.execute|\bSELECT \b|\bINSERT \b|\bUPDATE \b|\bDELETE \b" src/routes/; then
+            echo "::error::Database logic found in src/routes/. The HTTP layer must stay thin: delegate to src/services and src/dal."
+            exit 1
+          fi
+          echo "routes layer is clean."
+      - name: No hardcoded secrets
+        run: |
+          if grep -rniE "(token|secret|api_key|apikey|password)[[:space:]]*=[[:space:]]*[\"'][A-Za-z0-9_-]{8,}" src/; then
+            echo "::error::Possible hardcoded secret. Use environment variables."
+            exit 1
+          fi
+          echo "no obvious hardcoded secrets."
